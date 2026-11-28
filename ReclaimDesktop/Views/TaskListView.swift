@@ -37,6 +37,7 @@ struct TaskListView: View {
         ("due", KeyPathComparator(\.sortDue)),
         ("duration", KeyPathComparator(\.sortDurationChunks)),
         ("id", KeyPathComparator(\.id)),
+        ("created", KeyPathComparator(\.sortCreated)),
         ("status", KeyPathComparator(\.sortStatusLabel)),
     ]
 
@@ -65,6 +66,7 @@ struct TaskListView: View {
         ("due", "Due"),
         ("duration", "Duration"),
         ("id", "ID"),
+        ("created", "Created"),
         ("status", "Status"),
     ]
 
@@ -207,6 +209,11 @@ struct TaskListView: View {
             }
             .width(min: 70, ideal: 90)
             .customizationID("id")
+            TableColumn("Created", value: \.sortCreated) { task in
+                Text(Fmt.day(task.created)).foregroundStyle(.secondary)
+            }
+            .width(min: 90, ideal: 120)
+            .customizationID("created")
             TableColumn("Status", value: \.sortStatusLabel) { task in
                 Text(task.statusEnum?.label ?? (task.status ?? "—"))
                     .font(.caption).foregroundStyle(.secondary)
