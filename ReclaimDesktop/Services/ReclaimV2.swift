@@ -149,8 +149,17 @@ extension ReclaimAPIClient {
         try await v2ForEach(ids) { try await self.v2Patch(id: $0, body: ["priority": priority.rawValue]) }
     }
     func v2SetUpNext(ids: [Int], onDeck: Bool) async throws {
-        let value = onDeck ? "PRIORITIZE" : "DEFAULT"
-        try await v2ForEach(ids) { try await self.v2Patch(id: $0, body: ["priority": value]) }
+        guard onDeck else {
+            try await v2ForEach(ids) { try await self.v2Patch(id: $0, body: ["priority": "DEFAULT"]) }
+            return
+        }
+        // PRIORITIZE clears the due date unless the same PATCH re-sends it, so carry it over.
+        try await v2ForEach(ids) { id in
+            let task = try await self.v2Send("GET", "/api/reclaim-tasks/\(id)")
+            var body: [String: Any] = ["priority": "PRIORITIZE"]
+            if let due = task["due"] as? String { body["dueDate"] = String(due.prefix(10)) }
+            try await self.v2Patch(id: id, body: body)
+        }
     }
     func v2Reschedule(ids: [Int], due: Date?) async throws {
         let value: Any = due.map { Self.dateOnly($0) } ?? NSNull()
