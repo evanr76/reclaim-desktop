@@ -289,6 +289,33 @@ final class TaskListViewModel {
         }
     }
 
+    /// Set priority on the selected tasks and reset the due date to today + the
+    /// priority's default window (P1 +7 … P4 +90), in one PATCH.
+    func applyPriorityRule(ids: [Int], priority: Priority) async {
+        let due = Calendar.current.date(byAdding: .day, value: priority.defaultDueDays, to: Date()) ?? Date()
+        await mutate("Set \(ids.count) task(s) to \(priority.short).",
+                     optimistic: { self.apply(ids: ids) { $0.priority = priority.rawValue; $0.due = due } }) { client in
+            let patch: [String: Any] = ["priority": priority.rawValue, "due": ReclaimAPIClient.isoString(due)]
+            for id in ids { try await client.updateTask(id: id, patch: patch) }
+        }
+    }
+
+    /// Snooze: push each task's due out by its priority's window, from its
+    /// current due (or today if none).
+    func snoozeByPriority(ids: [Int]) async {
+        let updates: [(id: Int, due: Date)] = ids.compactMap { id in
+            guard let t = task(withID: id) else { return nil }
+            let base = t.due ?? Date()
+            guard let due = Calendar.current.date(byAdding: .day, value: (t.priorityEnum ?? .p3).defaultDueDays, to: base) else { return nil }
+            return (id, due)
+        }
+        guard !updates.isEmpty else { return }
+        await mutate("Snoozed \(updates.count) task(s).",
+                     optimistic: { for u in updates { self.apply(ids: [u.id]) { $0.due = u.due } } }) { client in
+            for u in updates { try await client.updateTask(id: u.id, patch: ["due": ReclaimAPIClient.isoString(u.due)]) }
+        }
+    }
+
     func bulkReschedule(ids: [Int], due: Date?) async {
         let verb = due == nil ? "Cleared due date on" : "Rescheduled"
         await mutate("\(verb) \(ids.count) task(s).",

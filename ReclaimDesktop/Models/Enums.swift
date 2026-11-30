@@ -21,6 +21,12 @@ public enum Priority: String, Codable, CaseIterable, Identifiable, Comparable {
 
     public var short: String { rawValue }
 
+    /// Deadline offset (days from today) applied by the 1-4 priority shortcuts,
+    /// and the snooze increment for the S shortcut.
+    public var defaultDueDays: Int {
+        switch self { case .p1: 7; case .p2: 14; case .p3: 30; case .p4: 90 }
+    }
+
     /// Lower number = more urgent, used for sorting.
     var rank: Int {
         switch self {

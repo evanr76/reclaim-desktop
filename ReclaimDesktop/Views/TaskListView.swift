@@ -274,6 +274,19 @@ struct TaskListView: View {
             Task { await vm.bulkSetUpNext(ids: ids, onDeck: !allUpNext) }
             return .handled
         }
+        .onKeyPress(characters: CharacterSet(charactersIn: "1234"), phases: .down) { press in
+            let map: [String: Priority] = ["1": .p1, "2": .p2, "3": .p3, "4": .p4]
+            guard editingID == nil, !selection.isEmpty, let p = map[press.characters] else { return .ignored }
+            let ids = Array(selection)
+            Task { await vm.applyPriorityRule(ids: ids, priority: p) }
+            return .handled
+        }
+        .onKeyPress(characters: CharacterSet(charactersIn: "sS"), phases: .down) { _ in
+            guard editingID == nil, !selection.isEmpty else { return .ignored }
+            let ids = Array(selection)
+            Task { await vm.snoozeByPriority(ids: ids) }
+            return .handled
+        }
         // Record when a row becomes the single selection — the "first click" that
         // the slow-double-click rename window is measured from.
         .onChange(of: selection) { _, newValue in
