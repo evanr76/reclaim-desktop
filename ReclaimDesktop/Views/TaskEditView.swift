@@ -109,6 +109,7 @@ struct TaskEditView: View {
             "eventColor": color.rawValue,
         ]
         patch["due"] = hasDue ? ReclaimAPIClient.isoString(due) : NSNull()
+        patch["onDeck"] = (task.onDeck == true)   // preserve Up Next; the sheet has no control for it
         patch["timeSchemeId"] = timeSchemeId ?? NSNull()
         if split {
             patch["minChunkSize"] = max(1, Int((minChunkHours * 4).rounded()))

@@ -184,13 +184,18 @@ extension ReclaimAPIClient {
             case "snoozeUntil":
                 if v is NSNull { out["startDate"] = NSNull() }
                 else if let s = v as? String { out["startDate"] = String(s.prefix(10)) }
-            case "onDeck":
-                if let b = v as? Bool { out["priority"] = b ? "PRIORITIZE" : "DEFAULT" }
             case "timeChunksRequired":
                 if let c = v as? Int { out["estimateMinutes"] = c * 15 }
             default:
                 break   // eventCategory/eventColor/timeSchemeId/min-max chunks: no 2.0 equivalent
             }
+        }
+        // Up Next and a P-level share the one `priority` field in 2.0, so onDeck is
+        // authoritative: an edit that keeps Up Next must not be overwritten by the
+        // sheet's P-level picker.
+        if let onDeck = patch["onDeck"] as? Bool {
+            if onDeck { out["priority"] = "PRIORITIZE" }
+            else if out["priority"] == nil { out["priority"] = "DEFAULT" }
         }
         try await v2Patch(id: id, body: out)
     }
