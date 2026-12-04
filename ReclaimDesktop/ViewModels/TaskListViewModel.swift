@@ -155,6 +155,7 @@ final class TaskListViewModel {
         let searched = query.isEmpty ? base : base.filter {
             $0.displayTitle.lowercased().contains(query)
                 || ($0.notes?.lowercased().contains(query) ?? false)
+                || String($0.id).contains(query)
         }
 
         return searched.sorted(by: Self.defaultSort)
